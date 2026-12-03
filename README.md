@@ -1,0 +1,62 @@
+# storyteller-kokoro
+
+Narrate the ebooks in a [Storyteller](https://storytellerplatform.com) server
+with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), attach the audio, and
+start Storyteller's alignment so the book syncs text and audio.
+
+For each book on your priority list that has an ebook but no audiobook:
+
+1. Download the ebook from Storyteller (the same file your readers use).
+2. Narrate it with `build.py` (Kokoro) into a chaptered `.m4b`.
+3. Upload the `.m4b` to that book.
+4. Trigger processing (`POST /process`) so Storyteller aligns text and audio.
+
+It stops narrating when `--max-queue` books are waiting for alignment. Progress
+is kept in `worker-state.json`, so you can stop and re-run.
+
+Part of [ereader-setup](https://github.com/andre5542/ereader-setup).
+
+## Setup
+
+```bash
+./setup.sh          # Arch: espeak-ng, uv, ffmpeg, Python 3.12 venv, Kokoro (CPU torch)
+cp priority.example.txt priority.txt
+```
+
+Credentials, in `~/.config/storyteller-worker.json` (`chmod 600`):
+
+```json
+{"server": "https://storyteller.example", "username": "me", "password": "..."}
+```
+
+or the env vars `STORYTELLER_URL`, `STORYTELLER_USER`, `STORYTELLER_PASS`.
+
+## Use
+
+```bash
+.venv/bin/python worker.py probe             # log in, check API shapes
+.venv/bin/python worker.py list              # what would be narrated
+.venv/bin/python worker.py run --once --dry-run
+.venv/bin/python worker.py run --watch 600   # keep going, poll when idle
+.venv/bin/python worker.py status
+```
+
+Useful flags: `--voice af_bella`, `--max-queue 2`, `--all` (also books not in
+`priority.txt`), `--retry-failed`, `--keep`.
+
+`build.py book.epub` narrates a single file on its own. `voices.py` renders a
+sample passage in every English voice to help you pick one.
+
+## Test
+
+No server or GPU needed. It runs against a mock Storyteller and a fake narrator:
+
+```bash
+.venv/bin/python -I tests/test_worker.py
+```
+
+## Status
+
+Run against a real server for a batch of books; the mock tests cover the API
+flow. English voices only, so non-English books are skipped unless you pass
+`--any-language`.

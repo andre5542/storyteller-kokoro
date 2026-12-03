@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+priority.txt
+worker-state.json
+worker-work/
+worker.log*
+*.wav
+*.m4b
+*.flac
+*.epub

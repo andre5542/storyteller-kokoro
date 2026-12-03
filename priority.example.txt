@@ -1,0 +1,4 @@
+# One title (or uuid) per line, highest priority first. Case-insensitive; exact title wins over substring.
+# Copy to priority.txt. Lines starting with # are ignored.
+Rendezvous with Rama
+Tau Zero
