@@ -57,6 +57,6 @@ No server or GPU needed. It runs against a mock Storyteller and a fake narrator:
 
 ## Status
 
-Run against a real server for a batch of books; the mock tests cover the API
-flow. English voices only, so non-English books are skipped unless you pass
-`--any-language`.
+Draft. The mock tests cover the API flow, but it hasn't been confirmed against
+a real server here. English voices only, so non-English books are skipped
+unless you pass `--any-language`.
