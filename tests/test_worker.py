@@ -13,7 +13,7 @@ m.add_book("Mock One"); m.add_book("Mock Two"); m.add_book("Has Audio", audioboo
 tmp = tempfile.mkdtemp()
 prio = os.path.join(tmp, "priority.txt")
 open(prio, "w").write("# comment\nmock one\nMock Two\nHas Audio\nNo Such Book\n")
-env = {**os.environ, "STORYTELLER_URL": f"http://127.0.0.1:{port}", "STORYTELLER_USER": "andre",
+env = {**os.environ, "STORYTELLER_URL": f"http://127.0.0.1:{port}", "STORYTELLER_USER": "user",
        "STORYTELLER_PASS": "pw"}
 common = ["--priority", prio, "--state", os.path.join(tmp, "state.json"), "--work", os.path.join(tmp, "work"),
           "--narrate-cmd", f"{sys.executable} {HERE}/fake_narrator.py {{epub}} {{outdir}}"]

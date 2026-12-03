@@ -62,7 +62,7 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if u.path == "/api/v2/token":
             f = parse_qs(self.body().decode())
-            if f.get("usernameOrEmail") == ["andre"] and f.get("password") == ["pw"]:
+            if f.get("usernameOrEmail") == ["user"] and f.get("password") == ["pw"]:
                 return self.send(200, {"access_token": TOKEN, "expires_in": 3_600_000})
             return self.send(401)
         if not self.authed():
