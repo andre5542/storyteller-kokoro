@@ -45,7 +45,7 @@ Useful flags: `--voice af_bella`, `--max-queue 2`, `--all` (also books not in
 `priority.txt`), `--retry-failed`, `--keep`.
 
 `build.py book.epub` narrates a single file on its own. `voices.py` renders a
-sample passage in every English voice to help you pick one.
+sample passage in every voice (including French `ff_siwis`; pass a French epub) to help you pick one.
 
 ## Libation import
 
@@ -77,5 +77,13 @@ No server or GPU needed. It runs against a mock Storyteller and a fake narrator:
 ## Status
 
 In use against a self-hosted Storyteller server. The tests run offline against
-a mock. English voices only, so non-English books are skipped unless you pass
-`--any-language`.
+a mock. English and French only: the worker picks the voice from the book's
+language tag (`en` or untagged -> `--voice`, default `af_bella`; `fr` -> `--voice-fr`,
+default `ff_siwis`, the only French Kokoro voice). Books in other languages are
+skipped unless you pass `--any-language` (they then get `--voice`, which is
+rarely what you want). French needs `espeak-ng` (installed by `setup.sh`) and a
+multilingual Whisper model on the alignment side (not `*.en`).
+
+Future idea: `ff_siwis` is Kokoro's only French voice and sounds so-so. XTTS-v2 or
+Chatterbox Multilingual are likely better; they would need a second backend in
+`build.py` (`speak()` is the only place that calls Kokoro).

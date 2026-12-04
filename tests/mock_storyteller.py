@@ -25,12 +25,12 @@ def make_epub(title):
     return buf.getvalue()
 
 
-def add_book(title, ebook=True, audiobook=False):
+def add_book(title, ebook=True, audiobook=False, language=None):
     uid = str(uuid.uuid4())
     BOOKS[uid] = {"uuid": uid, "title": title,
                   "ebook": {"filepath": f"/data/{title}.epub", "missing": False} if ebook else None,
                   "audiobook": {"filepath": "/x", "missing": False} if audiobook else None,
-                  "readaloud": None, "authors": [{"name": "Mock Author"}]}
+                  "readaloud": None, "language": language, "authors": [{"name": "Mock Author"}]}
     return uid
 
 

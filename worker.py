@@ -226,13 +226,13 @@ def find_m4b(outdir):
     return files[0] if files else None
 
 
-def narrate(cfg_args, epub, outdir):
+def narrate(cfg_args, epub, outdir, voice):
     if cfg_args.narrate_cmd:
-        cmd = [c.format(epub=epub, outdir=outdir, voice=cfg_args.voice) for c in
+        cmd = [c.format(epub=epub, outdir=outdir, voice=voice) for c in
                cfg_args.narrate_cmd.split()]
     else:
         cmd = [cfg_args.python, os.path.join(HERE, "build.py"), epub,
-               "--voice", cfg_args.voice, "--out", outdir]
+               "--voice", voice, "--out", outdir]
     log("   narrate: " + " ".join(cmd))
     subprocess.run(cmd, check=True)
     m4b = find_m4b(outdir)
@@ -296,10 +296,15 @@ def cmd_probe(api, args):
         f"{(b['readaloud'].get('stageProgress') or 0):.0%}" for b in act) or "none"))
 
 
-def is_english(b):
-    """Server `language` tag (BCP-47). Untagged books are allowed (narrating needs English text, so check those by hand)."""
-    lang = (b.get("language") or "").strip().lower()
-    return not lang or lang == "en" or lang.startswith("en-") or lang.startswith("en_")
+def voice_for(b, args):
+    """Pick the narrator voice from the server `language` tag (BCP-47): en -> --voice, fr -> --voice-fr.
+    Untagged books get --voice (check those by hand). Other languages -> None (skipped), or --voice with --any-language."""
+    lang = (b.get("language") or "").strip().lower().replace("_", "-").split("-")[0]
+    if not lang or lang == "en":
+        return args.voice
+    if lang == "fr":
+        return args.voice_fr
+    return args.voice if args.any_language else None
 
 
 def candidates(api, args):
@@ -313,7 +318,7 @@ def candidates(api, args):
         matched += [("(all)", b) for b in sorted(books, key=lambda b: (b.get("title") or "").lower())
                     if b["uuid"] not in seen]
     return [(e, b) for e, b in matched
-            if has(b, "ebook") and not has(b, "audiobook") and (args.any_language or is_english(b))], matched
+            if has(b, "ebook") and not has(b, "audiobook") and voice_for(b, args)], matched
 
 
 def cmd_list(api, args):
@@ -424,7 +429,7 @@ def process_book(api, args, state, book):
         m4b = find_m4b(outdir) if os.path.isdir(outdir) else None
         if not m4b or not st.get("narrated"):
             t0 = time.time()
-            m4b = narrate(args, epub, outdir)
+            m4b = narrate(args, epub, outdir, voice_for(book, args))
             st["narrated"] = True
             st["narrate_min"] = round((time.time() - t0) / 60, 1)
         st["stage"] = "narrated"; save_state(args.state, state)
@@ -458,12 +463,13 @@ def main():
     ap.add_argument("--priority", default=os.path.join(HERE, "priority.txt"))
     ap.add_argument("--state", default=os.path.join(HERE, "worker-state.json"))
     ap.add_argument("--work", default=os.path.join(HERE, "worker-work"))
-    ap.add_argument("--voice", default="af_bella")
+    ap.add_argument("--voice", default="af_bella", help="voice for English (and untagged) books")
+    ap.add_argument("--voice-fr", default="ff_siwis", help="voice for French books")
     ap.add_argument("--python", default=sys.executable, help="python used to run build.py")
     ap.add_argument("--narrate-cmd", default="", help="override narrator; {epub} {outdir} {voice} placeholders")
     ap.add_argument("--max-queue", type=int, default=2, help="max alignment jobs waiting before narrating more")
     ap.add_argument("--all", action="store_true", help="also process books not named in priority.txt (after the listed ones)")
-    ap.add_argument("--any-language", action="store_true", help="narrate books even if tagged non-English (voice is English only)")
+    ap.add_argument("--any-language", action="store_true", help="narrate books in other languages too, using --voice (Kokoro voices here: English and French only, so the result is usually wrong)")
     ap.add_argument("--once", action="store_true", help="process at most one book")
     ap.add_argument("--watch", type=int, default=0, help="seconds to poll for new work when idle (0 = exit)")
     ap.add_argument("--retry-failed", action="store_true")

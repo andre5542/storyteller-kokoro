@@ -16,7 +16,7 @@ open(prio, "w").write("# comment\nmock one\nMock Two\nHas Audio\nNo Such Book\n"
 env = {**os.environ, "STORYTELLER_URL": f"http://127.0.0.1:{port}", "STORYTELLER_USER": "user",
        "STORYTELLER_PASS": "pw"}
 common = ["--priority", prio, "--state", os.path.join(tmp, "state.json"), "--work", os.path.join(tmp, "work"),
-          "--narrate-cmd", f"{sys.executable} {HERE}/fake_narrator.py {{epub}} {{outdir}}"]
+          "--narrate-cmd", f"{sys.executable} {HERE}/fake_narrator.py {{epub}} {{outdir}} {{voice}}"]
 
 
 def worker(*a, check=True):
@@ -59,6 +59,15 @@ ok(len(m.JOBS) == 2, "run: nothing left to narrate -> no new jobs")
 # failure path: process returns 409 if audio missing
 m.add_book("Priority Late")
 open(prio, "a").write("Priority Late\n")
+# language -> voice: French gets --voice-fr, English/untagged get --voice, others are skipped
+m.BOOKS.clear(); m.JOBS.clear()
+m.add_book("Un Livre", language="fr-FR"); m.add_book("A Book", language="en-GB"); m.add_book("Ein Buch", language="de")
+open(prio, "w").write("Un Livre\nA Book\nEin Buch\n")
+r = worker("list")
+ok(r.stdout.count("TODO") == 2 and "skip: language de" in r.stdout, "list: fr and en are TODO, de is skipped")
+r = worker("run", "--max-queue", "5", "--voice", "af_test", "--voice-fr", "ff_test")
+ok("voice ff_test" in r.stdout + r.stderr and "voice af_test" in r.stdout + r.stderr, "run: French book uses the French voice, English the English one")
+ok(len(m.JOBS) == 2, "run: German book not narrated")
 bad = {**env, "STORYTELLER_PASS": "wrong"}
 r = subprocess.run([sys.executable, os.path.join(ROOT, "worker.py"), "probe", *common], env=bad,
                    capture_output=True, text=True)

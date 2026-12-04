@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Render the same passage from the book in every Kokoro English voice -> voices/<voice>.wav
+"""Render the same passage from the book in every Kokoro voice (English, plus French ff_siwis) -> voices/<voice>.wav
 usage: voices.py book.epub [--chapter 1] [--offset 400] [--chars 450] [--only af_heart,bm_george]"""
 import argparse, os, re, time
 import numpy as np, soundfile as sf, torch
@@ -8,6 +8,7 @@ VOICES = {
  'a': "af_heart af_alloy af_aoede af_bella af_jessica af_kore af_nicole af_nova af_river af_sarah af_sky "
       "am_adam am_echo am_eric am_fenrir am_liam am_michael am_onyx am_puck am_santa".split(),
  'b': "bf_alice bf_emma bf_isabella bf_lily bm_daniel bm_fable bm_george bm_lewis".split(),
+ 'f': ["ff_siwis"],   # French (needs espeak-ng); pass a French epub
 }
 ap = argparse.ArgumentParser()
 ap.add_argument("book"); ap.add_argument("--chapter", type=int, default=1)
