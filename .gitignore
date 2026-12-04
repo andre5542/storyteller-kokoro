@@ -8,3 +8,6 @@ worker.log*
 *.m4b
 *.flac
 *.epub
+libation-state.json
+libation-work/
+libation-*.log

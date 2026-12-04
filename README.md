@@ -47,6 +47,25 @@ Useful flags: `--voice af_bella`, `--max-queue 2`, `--all` (also books not in
 `build.py book.epub` narrates a single file on its own. `voices.py` renders a
 sample passage in every English voice to help you pick one.
 
+## Libation import
+
+`libation_sync.py` copies your Audible library into Storyteller as audiobook-only
+books, one at a time, so only one audiobook is on disk at once. It needs
+[Libation](https://github.com/rmcrackan/Libation)'s `libationcli` (already signed
+in) and the same server credentials as `worker.py`.
+
+```bash
+python libation_sync.py list              # what would be uploaded
+python libation_sync.py run --limit 3     # liberate, upload, record, delete
+python libation_sync.py run --asin B0XXXXXXXX --epub-from <book-uuid>
+```
+
+`--epub-from` creates a new book that has the epub of an existing Storyteller
+book plus the Audible audio, then starts alignment. Podcasts are skipped.
+Progress is kept in `libation-state.json`, so you can stop and resume. Titles
+Audible refuses to download are recorded as failed and are not retried unless
+named with `--asin`.
+
 ## Test
 
 No server or GPU needed. It runs against a mock Storyteller and a fake narrator:
