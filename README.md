@@ -81,8 +81,9 @@ a mock. English and French only: the worker picks the voice from the book's
 language tag (`en` or untagged -> `--voice`, default `af_bella`; `fr` -> `--voice-fr`,
 default `ff_siwis`, the only French Kokoro voice). Books in other languages are
 skipped unless you pass `--any-language` (they then get `--voice`, which is
-rarely what you want). French needs `espeak-ng` (installed by `setup.sh`) and a
-multilingual Whisper model on the alignment side (not `*.en`).
+rarely what you want). French needs `espeak-ng` (installed by `setup.sh`).
+Storyteller 3 picks its alignment model from that same language tag, or the epub's
+own if the server has none, so check it's right. With neither, alignment fails.
 
 Future idea: `ff_siwis` is Kokoro's only French voice and sounds so-so. XTTS-v2 or
 Chatterbox Multilingual are likely better; they would need a second backend in
