@@ -47,6 +47,8 @@ same(said(f"<h1>I</h1><p>{LONG}</p><h2>II</h2><p>Later.</p>"), [["1.", L, "2.", 
 same(said(f"<h1>Who Lit It?</h1><p>{LONG}</p>"), [["Who Lit It?", L]], "a title keeps its own question mark")
 same(said(f"<h1>Chapter 1: Don't</h1><p>{LONG}</p>"), [["Chapter 1. Don't.", L]], "a title with a colon")
 
+same(said(f"<h1>Chapter 1<br/>The Pier</h1><p>{LONG}</p>"), [["Chapter 1. The Pier.", L]], "a title on two lines")
+
 same(said(f"<div>{LONG}</div><div class='x'>In a <i>div</i>.</div><ul><li>One</li><li><p>Two</p></li></ul>"
           "<blockquote>Quoted.<p>Again.</p></blockquote><table><tr><td>A</td><td>B</td></tr></table>loose"),
      [[L, "In a div.", "One", "Two", "Quoted.", "Again.", "A", "B", "loose"]], "text outside paragraphs is read, once")

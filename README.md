@@ -45,6 +45,18 @@ You can also set `STORYTELLER_URL`, `STORYTELLER_USER`, and `STORYTELLER_PASS`.
 
 `build.py book.epub` narrates one file without a server. `voices.py book.epub` reads the same passage in every voice, so you can compare them.
 
+## What is read
+
+The narrator reads the whole book in its own order: titles and second titles, lists, quotes, and short chapters too. A scene break such as `* * *` is a pause.
+
+It does not read footnotes, note numbers, or printed page numbers. It also leaves out the contents, copyright, glossary, notes, index, and acknowledgments pages. `build.py` lists each page that it leaves out. To see this list before you narrate, use `--dry-run`:
+
+```bash
+.venv/bin/python build.py book.epub --dry-run
+```
+
+`--include-back` reads the glossary, notes, index, and acknowledgments too.
+
 ## Languages
 
 The worker narrates English and French books, and books with no language tag in the English voice. It skips other languages, unless you add `--any-language`. The result is then usually wrong, because it uses the English voice.
@@ -67,8 +79,9 @@ python libation_sync.py run --asin B0XXXXXXXX --epub-from <book-uuid>
 
 ## Test
 
-The test uses a mock Storyteller and a fake narrator, so it needs no server and no GPU.
+The tests use small made-up books, a mock Storyteller, and a fake narrator, so they need no server and no GPU.
 
 ```bash
+python -I tests/test_text.py
 python -I tests/test_worker.py
 ```

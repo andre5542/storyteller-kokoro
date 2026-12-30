@@ -176,7 +176,8 @@ def blocks(root, note_ids=frozenset()):
         if types & (NOTE_TYPES | PAGE_TYPES | TOC_TYPES) or is_note_link(node, in_sup):
             return
         if node.tag == "br":
-            line.append(" ")
+            # <h1>Chapter 1<br/>The Pier</h1>
+            line.append(": " if kind in HEADINGS and is_number_only(clean("".join(line))) else " ")
             return
         if node.tag == "hr":
             flush(kind)
