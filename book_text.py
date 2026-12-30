@@ -5,6 +5,7 @@ Uses only the standard library, so it can be tested without Kokoro.
 Everything in the book is read, in its own order, except:
   - pages that are not the story: contents, copyright, index, glossary, notes, acknowledgments
   - footnotes, the small numbers that point to them, and printed page numbers
+  - text that the book's style sheet hides
 Each page that is left out is returned with the reason, so nothing disappears in silence.
 """
 import hashlib, posixpath, re, string, zipfile
@@ -94,6 +95,70 @@ def parse(html):
     t.feed(html)
     t.close()
     return t.root
+
+
+def css_rules(css):
+    """The rules of a style sheet that show or hide something: [(tag, id, classes, weight, hides)].
+
+    Only the last part of a selector is looked at. A rule with more parts than that never hides, so
+    a selector that is too complicated here can't take text away.
+    """
+    css = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
+    css = re.sub(r"@[\w-]+[^{};]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}|@[^{};]*;", " ", css)     # @media print and others
+    rules = []
+    for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        shown = re.findall(r"(?:^|;)\s*display\s*:\s*([\w-]+)\s*(!\s*important)?", body, re.I)
+        if not shown:
+            continue
+        hides = shown[-1][0].lower() == "none"
+        for sel in selectors.split(","):
+            *before, last = re.split(r"[\s>+~]+", sel.strip())
+            m = re.fullmatch(r"([a-zA-Z][\w-]*|\*)?((?:[.#][\w-]+)*)", last)
+            if not m or not last or (before and hides):
+                continue
+            names = re.findall(r"([.#])([\w-]+)", m[2])
+            ids, classes = [n for c, n in names if c == "#"], {n for c, n in names if c == "."}
+            tag = None if m[1] in (None, "*") else m[1].lower()
+            weight = (bool(shown[-1][1]), len(ids), len(classes) + len(before), tag is not None, len(rules))
+            rules.append((tag, ids[0] if ids else None, classes, weight, hides))
+    return rules
+
+
+def hide(root, rules):
+    """Marks what the style sheet hides, so that it is not read. Returns the number of characters.
+
+    A hidden title is still read if the page shows no other: a picture often takes its place.
+    """
+    def hidden(n):
+        own = re.findall(r"(?:^|;)\s*display\s*:\s*([\w-]+)", n.attrs.get("style") or "", re.I)
+        if own:
+            return own[-1].lower() == "none"
+        mine = set((n.attrs.get("class") or "").split())
+        hits = [(weight, hides) for tag, i, classes, weight, hides in rules
+                if tag in (None, n.tag) and i in (None, n.attrs.get("id")) and classes <= mine]
+        return max(hits)[1] if hits else False
+
+    gone, titles, shown_title = [], [], False
+
+    def visit(n):
+        nonlocal shown_title
+        if n.tag in NEVER or "hidden" in n.attrs:
+            return
+        if n.tag not in ("root", "html", "body") and hidden(n):
+            (titles if n.tag in HEADINGS else gone).append(n)
+            return
+        if n.tag in HEADINGS and has_words(clean(raw_text(n))):
+            shown_title = True
+        for k in n.kids:
+            if isinstance(k, Node):
+                visit(k)
+
+    visit(root)
+    if shown_title:
+        gone += titles
+    for n in gone:
+        n.attrs["hidden"] = ""
+    return sum(len(clean(raw_text(n))) for n in gone)
 
 
 def walk(node):
@@ -250,7 +315,7 @@ def is_number_only(t):
 
 # --------------------------------------------------------------------------- the book
 def read_epub(path):
-    """(metadata, [(file name, html, manifest properties)]) in reading order."""
+    """(metadata, [(file name, html, manifest properties, style sheets)]) in reading order."""
     with zipfile.ZipFile(path) as z:
         names = set(z.namelist())
         container = ET.fromstring(z.read("META-INF/container.xml"))
@@ -275,7 +340,14 @@ def read_epub(path):
                 html = data.decode(enc[1].decode() if enc else "utf-8")
             except (LookupError, UnicodeDecodeError):
                 html = data.decode("utf-8", "replace")
-            pages.append((name, html, (item.get("properties") or "").split()))
+            css = []
+            for link in re.findall(r"<link\b[^>]*>", html, re.I):
+                href = re.search(r"""\bhref\s*=\s*["']([^"']+)""", link)
+                sheet = href and posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(href[1])))
+                if sheet in names and re.search(r"stylesheet", link, re.I) and not re.search(r"\balternate\b", link, re.I):
+                    css.append(z.read(sheet).decode("utf-8", "replace"))
+            css += re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S | re.I)
+            pages.append((name, html, (item.get("properties") or "").split(), "\n".join(css)))
     return meta, pages
 
 
@@ -322,7 +394,12 @@ def load_tracks(path, include_back=False):
     "left out" is a list of (file name, reason, number of characters).
     """
     meta, pages = read_epub(path)
-    trees = [(name, parse(html), props) for name, html, props in pages]
+    trees = [(name, parse(html), props) for name, html, props, _ in pages]
+    unseen, rules = {}, {}
+    for (name, root, _), (_, _, _, css) in zip(trees, pages):
+        if css not in rules:
+            rules[css] = css_rules(css)
+        unseen[name] = hide(root, rules[css])
     targets = set()
     for name, root, _ in trees:
         targets |= note_targets(root, name)
@@ -331,6 +408,8 @@ def load_tracks(path, include_back=False):
         found = blocks(root, frozenset(i for f, i in targets if f == name))
         reason = why_not(meta, root, props, found, include_back)
         size = sum(len(t) for _, t in found)
+        if unseen[name] and (not reason or reason == "no text"):
+            left_out.append((name, "hidden by the book's style", unseen[name]))
         if reason == "title" and not titled:
             titled = True
             card = meta["title"] + (f". By {meta['author']}" if meta["author"] else "") + "."

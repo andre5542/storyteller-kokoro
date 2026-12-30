@@ -49,7 +49,7 @@ You can also set `STORYTELLER_URL`, `STORYTELLER_USER`, and `STORYTELLER_PASS`.
 
 The narrator reads the whole book in its own order: titles and second titles, lists, quotes, and short chapters too. A scene break such as `* * *` is a pause.
 
-It does not read footnotes, note numbers, or printed page numbers. It also leaves out the contents, copyright, glossary, notes, index, and acknowledgments pages. `build.py` lists each page that it leaves out. To see this list before you narrate, use `--dry-run`:
+It does not read footnotes, note numbers, printed page numbers, or text that the book hides. It also leaves out the contents, copyright, glossary, notes, index, and acknowledgments pages. `build.py` lists each page that it leaves out. To see this list before you narrate, use `--dry-run`:
 
 ```bash
 .venv/bin/python build.py book.epub --dry-run

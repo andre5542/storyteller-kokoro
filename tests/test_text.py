@@ -8,7 +8,7 @@ from book_text import fingerprint, load_tracks
 LONG = "The lamp at the end of the pier had been dark for nine days, and nobody in the harbor would say why. " * 4
 
 
-def book(*pages, title="Harbor Lights", author="Mock Author", nav=None):
+def book(*pages, title="Harbor Lights", author="Mock Author", nav=None, css=""):
     """Each page is the inside of <body>. Returns the path of the EPUB."""
     path = os.path.join(tempfile.mkdtemp(), "b.epub")
     with zipfile.ZipFile(path, "w") as z:
@@ -20,9 +20,11 @@ def book(*pages, title="Harbor Lights", author="Mock Author", nav=None):
                    f'<metadata><dc:title>{title}</dc:title><dc:creator>{author}</dc:creator></metadata>'
                    f'<manifest>{items}</manifest><spine>'
                    + "".join(f'<itemref idref="p{i}"/>' for i in range(len(pages))) + '</spine></package>')
+        z.writestr("OEBPS/s/main.css", css)
+        link = '<link rel="stylesheet" type="text/css" href="../s/main.css"/>' if css else ""
         for i, p in enumerate(pages):
             z.writestr(f"OEBPS/t/p{i}.xhtml", '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" '
-                       f'xmlns:epub="http://www.idpf.org/2007/ops"><head><title>x</title></head><body>{p}</body></html>')
+                       f'xmlns:epub="http://www.idpf.org/2007/ops"><head><title>x</title>{link}</head><body>{p}</body></html>')
     return path
 
 
@@ -91,4 +93,19 @@ same([(n, w) for n, w, _ in load_tracks(book(*pages))[2]],
 t = load_tracks(book(f"<p>{LONG}</p>"))[1][0]
 same(fingerprint(t, "af_bella", 1.0) != fingerprint(t, "af_heart", 1.0) and fingerprint(t, 1) == fingerprint(t, 1), True,
      "a recording is only used again for the same words and voice")
+CSS = """/* .shown { display: none } */ @media print { .shown { display: none } } @font-face { font-family: x }
+.off, div.gone > p { display: none; } p.on { display: block } .chapter .off2 { display:none }"""
+same(said(f"<h1>One</h1><p>{LONG}</p><p class='off'>For the printer.</p><p class='shown'>Shown.</p>"
+          "<p style='color:red; display:none'>Draft.</p><p>The <span class='off'>secret </span>door.</p>", css=CSS),
+     [["One.", L, "Shown.", "The door."]], "text that the style hides is not read")
+same(said(f"<h1>One</h1><p>{LONG}</p><p class='off on'>Back again.</p><p class='off' style='display:block'>And this.</p>"
+          "<p class='off2'>Too complicated.</p>", css=CSS),
+     [["One.", L, "Back again.", "And this.", "Too complicated."]], "in doubt, the text is read")
+same(said(f"<h1 class='off'>Chapter 1</h1><p>{LONG}</p>", css=CSS), [["Chapter 1.", L]],
+     "a hidden title is read if the page shows no other")
+same(said(f"<h1 class='off'>Chapter 1</h1><h2>The Pier</h2><p>{LONG}</p>", css=CSS), [["The Pier.", L]],
+     "and is not read twice")
+same(load_tracks(book(f"<h1>One</h1><p>{LONG}</p><p class='off'>For the printer.</p>", css=CSS))[2],
+     [("OEBPS/t/p0.xhtml", "hidden by the book's style", 16)], "hidden text is on the list")
+
 print("\nALL PASSED")
